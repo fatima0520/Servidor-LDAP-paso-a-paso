@@ -57,3 +57,23 @@ Con la contraseña correcta, `ldapwhoami` devuelve el DN del usuario:
 Con una contraseña equivocada, el servidor rechaza el acceso (`Invalid credentials (49)`):
 
 ![Salida del comando ldapwhoami con contraseña  incorrcta](ldapwhoami2.png)
+
+## Integración de Apache con LDAP
+
+Apache, en la máquina `negocio`, protege la ruta `/privado` y valida las credenciales de los usuarios contra el servidor LDAP.
+
+Primero se crea una cuenta de consulta, `ldap-reader`, para que Apache busque usuarios sin usar la cuenta administradora. Su contraseña se cifra con `slappasswd` y el hash se guarda en `files/ldif/ldap-reader.ldif`:
+
+![hash con slappasswd](image.png)
+
+Después se carga con `ldapadd` y se comprueba con `ldapsearch` que puede buscar a `jdoe` y leer el grupo `webusers`.
+
+En `negocio` se instala Apache, se crea la página `/var/www/html/privado/index.html` y se configura la autenticación LDAP en `ldap-auth.conf`, con autorización por pertenencia al grupo `webusers`. Este archivo contiene una contraseña, por lo que no se sube al repositorio.
+
+Acceso a `/privado` con la contraseña correcta de `jdoe` (`200 OK`):
+
+![alt text](image-1.png)
+
+Acceso con una contraseña incorrecta (`401 Unauthorized`):
+
+![alt text](image-2.png)
