@@ -1,0 +1,7 @@
+dn: ou=Usuarios,dc=fati,dc=test
+objectClass: organizationalUnit
+ou: Usuarios
+
+dn: ou=Grupos,dc=fati,dc=test
+objectClass: organizationalUnit
+ou: Grupos
