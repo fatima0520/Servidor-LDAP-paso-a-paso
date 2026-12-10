@@ -1,31 +1,35 @@
 # Integración de Apache con LDAP
 
-Apache, en la máquina `negocio` (192.168.57.7), protege la ruta `/privado` y valida las credenciales de los usuarios directamente contra el servidor LDAP de la máquina `ldap` (192.168.57.8).
+La máquina `negocio` (192.168.57.7) tiene un servidor web Apache con una página privada en `/privado`. Para entrar, Apache no guarda los usuarios él mismo: pregunta al servidor LDAP de la máquina `ldap` (192.168.57.8) si el usuario y la contraseña son correctos.
 
 ## Cuenta de consulta (ldap-reader)
 
-Apache no usa la cuenta administradora. Se creó una cuenta de servicio, `cn=ldap-reader,dc=fati,dc=test` (fichero `files/ldif/ldap-reader.ldif`), que busca usuarios y lee la pertenencia a grupos. Se comprobó con `ldapsearch` que puede buscar a `jdoe` en `ou=Usuarios` y leer `memberUid` del grupo `webusers`. En esta práctica se usan las ACL predeterminadas de Debian, que no son una configuración de mínimo privilegio para producción.
+Apache necesita buscar usuarios en LDAP, pero no debe usar la cuenta de administrador, porque tiene demasiados permisos. Por eso se creó una cuenta solo para consultar: `cn=ldap-reader,dc=fati,dc=test` (está en el fichero `files/ldif/ldap-reader.ldif`).
+
+Con `ldapsearch` se comprobó que esta cuenta puede buscar al usuario `jdoe` y ver los miembros del grupo `webusers`.
+
 
 ## Configuración de Apache
 
-Se habilitaron los módulos `ldap` y `authnz_ldap` y el archivo `/etc/apache2/conf-available/ldap-auth.conf`, que protege `<Location "/privado">` con autenticación básica contra LDAP.
+Se activaron los módulos `ldap` y `authnz_ldap`, y se creó el archivo `/etc/apache2/conf-available/ldap-auth.conf`. Este archivo protege la ruta `/privado` pidiendo usuario y contraseña, y comprueba los datos en LDAP.
 
-- **URL LDAP:** `ldap://192.168.57.8:389/ou=Usuarios,dc=fati,dc=test?uid?sub?(objectClass=inetOrgPerson)`. Indica el servidor y el puerto, la base de búsqueda (`ou=Usuarios,dc=fati,dc=test`), el atributo de usuario (`uid`), el alcance (`sub`, todo el subárbol) y el filtro de entradas (`objectClass=inetOrgPerson`).
-- **Cuenta de consulta:** `AuthLDAPBindDN "cn=ldap-reader,dc=fati,dc=test"`. Apache la usa para encontrar el DN del usuario y después valida la contraseña que este presenta.
-- **Autorización por grupo:** `Require ldap-group cn=webusers,ou=Grupos,dc=fati,dc=test`, con `AuthLDAPGroupAttribute memberUid` y `AuthLDAPGroupAttributeIsDN off`, porque la pertenencia se compara con el nombre de usuario (`uid`) y no con su DN.
+- **URL LDAP:** `ldap://192.168.57.8:389/ou=Usuarios,dc=fati,dc=test?uid?sub?(objectClass=inetOrgPerson)`. Le dice a Apache dónde y cómo buscar:
+  - `192.168.57.8:389`: el servidor LDAP y su puerto.
+  - `ou=Usuarios,dc=fati,dc=test`: la carpeta del directorio donde están los usuarios.
+  - `uid`: el dato que el usuario escribe como nombre (por ejemplo `jdoe`).
+  - `sub`: busca también dentro de las subcarpetas.
+- **Filtro:** `(objectClass=inetOrgPerson)`. Solo se tienen en cuenta las entradas que son personas.
+- **Cuenta de consulta:** `AuthLDAPBindDN "cn=ldap-reader,dc=fati,dc=test"`. Apache entra en LDAP con esta cuenta para encontrar al usuario. Después comprueba la contraseña que ha escrito esa persona.
+- **Autorización por grupo:** `Require ldap-group cn=webusers,ou=Grupos,dc=fati,dc=test`. Aunque la contraseña sea correcta, solo entran los miembros del grupo `webusers`. Con `AuthLDAPGroupAttribute memberUid` y `AuthLDAPGroupAttributeIsDN off`, Apache mira si el nombre de usuario (`uid`) está en la lista del grupo.
 
-El archivo de configuración contiene la contraseña de la cuenta de consulta, por lo que no se sube al repositorio.
+Este archivo contiene la contraseña de la cuenta de consulta, así que **no se sube al repositorio**.
 
 ## Pruebas
 
-Acceso con `jdoe` y su contraseña correcta (`200 OK`):
+Con la contraseña correcta de `jdoe`, Apache deja entrar (`200 OK`):
 
 ![Acceso autorizado](image-1.png)
 
-Acceso con una contraseña incorrecta (`401 Unauthorized`):
+Con una contraseña incorrecta, Apache no deja entrar (`401 Unauthorized`):
 
 ![Acceso no autorizado](image-2.png)
-
-## Aviso
-
-La práctica usa HTTP y LDAP sin TLS deliberadamente, para centrarse en la integración. No debe usarse esta configuración en producción.
