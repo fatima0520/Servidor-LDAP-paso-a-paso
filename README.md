@@ -23,3 +23,37 @@ sudo ldapsearch -Q -LLL -Y EXTERNAL -H ldapi:/// -b "dc=fati,dc=test"
 ```
 
 ![salida del comando ldapsearch.](ldapsearch.png)
+
+## Estructura del directorio (LDIF)
+
+Las unidades organizativas `Usuarios` y `Grupos` se definen en `files/ldif/unidades_organizativas.ldif` y se cargan con `ldapadd`.
+
+![Salida esperada del comando ldapadd](ldapadd1.png)
+
+El grupo `webusers` se define en `files/ldif/grupos.ldif` y se carga también con `ldapadd`.
+
+![Salida del comando ldapadd](ldapadd2.png)
+
+## Usuario de prueba (jdoe)
+
+La contraseña de `jdoe` se cifra con `slappasswd` y el hash obtenido se guarda en el campo `userPassword` de `files/ldif/usuarios.ldif`.
+
+![contraseña cifrada con el comando slappasswd ](slappasswd.png)
+
+El usuario se carga en el servidor con:
+
+```bash
+ldapadd -x -D "cn=admin,dc=fati,dc=test" -W -f /vagrant/files/ldif/usuarios.ldif
+```
+
+![Salida esperada del comando ldapadd](ldapadd3.png)
+
+## Comprobación de la autenticación (LDAP Bind)
+
+Con la contraseña correcta, `ldapwhoami` devuelve el DN del usuario:
+
+![Salida del comando ldapwhoami con contraseña correcta](ldapwhoami1.png)
+
+Con una contraseña equivocada, el servidor rechaza el acceso (`Invalid credentials (49)`):
+
+![Salida del comando ldapwhoami con contraseña  incorrcta](ldapwhoami2.png)
