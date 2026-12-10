@@ -1,0 +1,6 @@
+dn: cn=ldap-reader,dc=fati,dc=test
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: ldap-reader
+description: Cuenta de consulta LDAP para Apache
+userPassword: {SSHA}+OT/WMBYNIhCRLbsbOXJ4b4MMwVAzavK
